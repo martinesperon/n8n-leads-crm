@@ -1,0 +1,71 @@
+{
+  "name": "Alertas de error (Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🚨 Alertas de error\nSe dispara cuando falla cualquier workflow que lo tenga configurado como *Error workflow* y avisa por Telegram.",
+        "width": 560,
+        "height": 240,
+        "color": 3
+      },
+      "id": "6461a8f4-248b-48a2-a79b-5bca8d0655e0",
+      "name": "Nota alertas",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -300
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "de795b04-28e7-47bd-a249-c49f5ae5a0f4",
+      "name": "Cuando falla un workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "PEGÁ_ACÁ_TU_CHAT_ID",
+        "text": "=🚨 Falló un workflow\n\nWorkflow: {{ $json.workflow.name }}\nPaso que falló: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nVer la ejecución: {{ $json.execution.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4ccecbed-3b8f-4574-ab7a-9053826fb773",
+      "name": "Avisar del error",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        280,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Cuando falla un workflow": {
+      "main": [
+        [
+          {
+            "node": "Avisar del error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "pinData": {}
+}

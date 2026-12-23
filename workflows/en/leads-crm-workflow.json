@@ -1,0 +1,670 @@
+{
+  "name": "Leads: Form → HubSpot → Slack + email",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🎯 Leads to CRM\nEvery website form submission is saved in **HubSpot**, the team is notified on **Slack** right away, and the client gets a **welcome email**.\n\n**Before activating:** connect HubSpot, Slack and Gmail (credentials), choose the Slack channel and fill in your Hub ID.",
+        "width": 1000,
+        "height": 220,
+        "color": 7
+      },
+      "id": "e5b86bc7-e207-4dac-af64-205e7f9f14b5",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1 · Intake\nCleans the data, drops spam and sets the priority from budget and timeline.",
+        "width": 680,
+        "height": 400,
+        "color": 5
+      },
+      "id": "fc219bde-7c4e-48d7-abc6-312ad380c244",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2 · HubSpot\nCreates or updates the contact by email (no duplicates). If there is already an open deal, the message is added to it; otherwise a new deal is created.",
+        "width": 1660,
+        "height": 400,
+        "color": 4
+      },
+      "id": "ecc4552a-6bfe-424c-acdf-e72f764f548c",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3 · Notifications\nSlack for the team and an email for the client.",
+        "width": 560,
+        "height": 560,
+        "color": 6
+      },
+      "id": "a179a59f-a6fe-4f9f-aa36-dda141cf4a94",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2360,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🛟 No lead gets lost\nIf HubSpot fails, the details still arrive on Slack.",
+        "width": 780,
+        "height": 260,
+        "color": 3
+      },
+      "id": "ab9d2a3e-2444-4c6b-a0ee-06b04bb1b9ca",
+      "name": "Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Tell us about your project",
+        "formDescription": "Fill in the form and we will get back to you within one business day.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full name",
+              "fieldName": "nombre",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldName": "telefono"
+            },
+            {
+              "fieldLabel": "Company",
+              "fieldName": "empresa"
+            },
+            {
+              "fieldLabel": "What do you need?",
+              "fieldName": "servicio",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Website"
+                  },
+                  {
+                    "option": "Online store"
+                  },
+                  {
+                    "option": "Process automation"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Estimated budget",
+              "fieldName": "presupuesto",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Under $500"
+                  },
+                  {
+                    "option": "$500 to $2,000"
+                  },
+                  {
+                    "option": "Over $2,000"
+                  },
+                  {
+                    "option": "Not sure yet"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "When do you need it?",
+              "fieldName": "plazo",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "As soon as possible"
+                  },
+                  {
+                    "option": "In 1 to 3 months"
+                  },
+                  {
+                    "option": "Just looking around"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Tell us a bit more",
+              "fieldName": "mensaje",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Send",
+          "path": "contact-us",
+          "ignoreBots": true,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thank you! We received your message and will reply within one business day."
+            }
+          }
+        }
+      },
+      "id": "c2c4282a-50d0-4a09-a0d2-ea1c5df8abe0",
+      "name": "Website form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b436e1b6-027b-4d51-ace8-2341aab237eb"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Limpia los datos del formulario, descarta spam y calcula la prioridad\nconst f = $input.first().json;\nconst texto = (v, max) => String(v ?? '').replace(/[\\u0000-\\u0008\\u000B-\\u001F\\u007F]/g, '').trim().slice(0, max);\n\nconst nombreCompleto = texto(f.nombre, 120).replace(/\\s+/g, ' ');\nconst [nombre, ...resto] = nombreCompleto.split(' ');\nconst lead = {\n  nombreCompleto, nombre, apellido: resto.join(' '),\n  email: texto(f.email, 200).toLowerCase(),\n  telefono: texto(f.telefono, 40),\n  empresa: texto(f.empresa, 120),\n  servicio: texto(f.servicio, 80),\n  presupuesto: texto(f.presupuesto, 80),\n  plazo: texto(f.plazo, 80),\n  mensaje: texto(f.mensaje, 3000),\n};\n\n// Prioridad: presupuesto + plazo\nconst PUNTOS_PRESUPUESTO = {\"Under $500\":0,\"$500 to $2,000\":1,\"Over $2,000\":2,\"Not sure yet\":1};\nconst PUNTOS_PLAZO = {\"As soon as possible\":2,\"In 1 to 3 months\":1,\"Just looking around\":0};\nconst puntos = (PUNTOS_PRESUPUESTO[lead.presupuesto] ?? 0) + (PUNTOS_PLAZO[lead.plazo] ?? 0);\nlead.prioridad = puntos >= 3 ? 'high' : puntos === 2 ? 'medium' : 'low';\n\n// Spam típico: links en el nombre o varios links en el mensaje\nconst links = (t) => (t.match(/https?:\\/\\/|www\\./gi) || []).length;\nconst emailOk = /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(lead.email);\nlead.valido = emailOk && nombre !== '' && links(lead.nombreCompleto) === 0 && links(lead.mensaje) <= 2;\n\n// Solo se mandan los campos completos, para no borrar datos que ya estén en HubSpot\nconst properties = Object.fromEntries(Object.entries({\n  email: lead.email, firstname: lead.nombre, lastname: lead.apellido, phone: lead.telefono, company: lead.empresa,\n}).filter(([, v]) => v));\nlead.payloadContacto = { inputs: [{ id: lead.email, idProperty: 'email', properties }] };\n\nreturn [{ json: lead }];"
+      },
+      "id": "39c2390a-7270-4b93-a247-98e2c90bca68",
+      "name": "Clean and prioritize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5ff4c84d-97aa-4077-a5e8-0cb9c9bc1550",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "11c9b7de-3740-476b-aab8-a0351bb42505",
+      "name": "Is it a real request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/objects/2026-09/contacts/batch/upsert",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payloadContacto) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a3180f1e-0733-4fef-a721-be7207a5ac3e",
+      "name": "Save contact in HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -20
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/objects/2026-09/deals/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [\n  { propertyName: 'associations.contact', operator: 'EQ', value: $json.results[0].id },\n  { propertyName: 'hs_is_closed', operator: 'EQ', value: 'false' }\n] }], properties: ['dealname', 'dealstage'], sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }], limit: 1 }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "b51cfccb-8bc7-47dc-ac46-fe7980815c5b",
+      "name": "Find open deal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        -20
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Si el contacto ya tiene un negocio abierto lo reutiliza; si no, prepara uno nuevo\nconst lead = $('Clean and prioritize').first().json;\nconst contacto = $('Save contact in HubSpot').first().json.results[0];\nconst abierto = ($input.first().json.results || [])[0];\n\nreturn [{ json: {\n  contactoId: contacto.id,\n  tieneNegocio: Boolean(abierto),\n  negocioId: abierto ? abierto.id : null,\n  payloadNegocio: {\n    properties: {\n      dealname: `${lead.empresa || lead.nombreCompleto} – ${lead.servicio}`,\n      pipeline: 'default',\n      dealstage: 'appointmentscheduled', // primera etapa del pipeline estándar de HubSpot\n      hs_priority: lead.prioridad,\n    },\n    associations: [{ to: { id: contacto.id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: 3 }] }],\n  },\n} }];"
+      },
+      "id": "6fd2e775-5548-46f1-aca4-5f8086e39df0",
+      "name": "Prepare deal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0bc5947f-ff7d-4ea2-ad60-51188536a392",
+              "leftValue": "={{ $json.tieneNegocio }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "943a7946-0a63-4d61-aa7a-8e3f25cab17a",
+      "name": "Already has an open deal?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/objects/2026-09/deals",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payloadNegocio) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "03a69b31-01ea-4439-a1e1-856d0dada35d",
+      "name": "Create deal in HubSpot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        40
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// La consulta completa queda como nota en el contacto y en el negocio\nconst lead = $('Clean and prioritize').first().json;\nconst datos = $('Prepare deal').first().json;\nconst negocioId = datos.negocioId || $input.first().json.id;\n\n// Lo que escribió el cliente se muestra como texto, nunca como HTML\nconst esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst filas = [\n  [\"What do you need?\", lead.servicio],\n  [\"Estimated budget\", lead.presupuesto],\n  [\"When do you need it?\", lead.plazo],\n].map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join('<br>');\n\nconst asociar = (id, tipo) => ({ to: { id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: tipo }] });\nreturn [{ json: {\n  negocioId,\n  payloadNota: {\n    properties: {\n      hs_timestamp: new Date().toISOString(),\n      hs_note_body: `<b>Message from the website form</b><br>${filas}<br><br>${esc(lead.mensaje).replace(/\\n/g, '<br>')}`,\n    },\n    associations: [asociar(datos.contactoId, 202), asociar(negocioId, 214)],\n  },\n} }];"
+      },
+      "id": "a1ce5cb9-7790-4600-a789-69f93cd03671",
+      "name": "Prepare note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/objects/2026-09/notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payloadNota) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "20ace9d8-3a4e-4f57-a5dd-bf55a551d4ec",
+      "name": "Save message as a note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2080,
+        -60
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el aviso de Slack y el mail de bienvenida\nconst lead = $('Clean and prioritize').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 High priority\",\"medium\":\"🟡 Medium priority\",\"low\":\"🔵 Low priority\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = (t) => slack(t).replace(/\"/g, '&quot;');\nconst mensaje = lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje;\nconst ficha = [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(mensaje ? ['', ...slack(mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\n\nconst mail = {\n  mailPara: lead.email,\n  mailAsunto: \"We received your message\",\n  mailHtml: `<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px\">\n<p>Hi ${html(lead.nombre)},</p>\n<p>Thanks for reaching out. We are already looking at your request about <b>${html(lead.servicio)}</b>.</p>\n<p>We will reply within one business day. If you want to add any details, just reply to this email.</p>\n<p>Best regards,<br><b>North Studio</b></p>\n</div>`,\n};\n\nconst datos = $('Prepare deal').first().json;\nconst negocioId = $('Prepare note').first().json.negocioId;\nconst link = `https://app.hubspot.com/contacts/PASTE_YOUR_HUB_ID_HERE/record/0-3/${negocioId}`;\nconst titulo = datos.tieneNegocio ? \"Wrote again (already has an open deal)\" : \"New lead\";\n\nreturn [{ json: {\n  textoSlack: `*${titulo}* · ${PRIORIDAD[lead.prioridad]}\\n\\n${ficha}\\n\\n<${link}|Open in HubSpot>`,\n  ...mail,\n} }];"
+      },
+      "id": "ac179b18-602b-4176-ab5a-edb111b8eb34",
+      "name": "Prepare notifications",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// HubSpot no respondió bien: el equipo recibe igual los datos por Slack\nconst lead = $('Clean and prioritize').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 High priority\",\"medium\":\"🟡 Medium priority\",\"low\":\"🔵 Low priority\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = (t) => slack(t).replace(/\"/g, '&quot;');\nconst mensaje = lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje;\nconst ficha = [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(mensaje ? ['', ...slack(mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\n\nconst mail = {\n  mailPara: lead.email,\n  mailAsunto: \"We received your message\",\n  mailHtml: `<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px\">\n<p>Hi ${html(lead.nombre)},</p>\n<p>Thanks for reaching out. We are already looking at your request about <b>${html(lead.servicio)}</b>.</p>\n<p>We will reply within one business day. If you want to add any details, just reply to this email.</p>\n<p>Best regards,<br><b>North Studio</b></p>\n</div>`,\n};\n\nconst e = $input.first().json.error;\nconst error = String(e?.message || e?.description || e || '').slice(0, 300);\n\nreturn [{ json: {\n  textoSlack: `*⚠️ Could not be saved in HubSpot. Please add it manually:*\\n${PRIORIDAD[lead.prioridad]}\\n\\n${ficha}\\n\\n_Error: ${slack(error)}_`,\n  ...mail,\n} }];"
+      },
+      "id": "6848a2cf-792d-4d48-a0e3-fb234e4d3b5a",
+      "name": "Rescue lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "PASTE_YOUR_SLACK_CHANNEL_HERE"
+        },
+        "messageType": "text",
+        "text": "={{ $json.textoSlack }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false,
+          "unfurl_links": false,
+          "unfurl_media": false
+        }
+      },
+      "id": "f5d1cd0d-ad74-40d1-a259-96ca61d88786",
+      "name": "Notify the team on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2680,
+        -60
+      ],
+      "webhookId": "ef7ab57a-0eab-4f1c-ae6b-76fd065209fb",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.mailPara }}",
+        "subject": "={{ $json.mailAsunto }}",
+        "emailType": "html",
+        "message": "={{ $json.mailHtml }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "North Studio"
+        }
+      },
+      "id": "bcf6cf90-5b5e-4766-a85a-dabbeba03faf",
+      "name": "Welcome email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2680,
+        180
+      ],
+      "webhookId": "015c6ada-96bc-4de8-aab4-9efb0c697891"
+    }
+  ],
+  "connections": {
+    "Website form": {
+      "main": [
+        [
+          {
+            "node": "Clean and prioritize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and prioritize": {
+      "main": [
+        [
+          {
+            "node": "Is it a real request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it a real request?": {
+      "main": [
+        [
+          {
+            "node": "Save contact in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Save contact in HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Find open deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rescue lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find open deal": {
+      "main": [
+        [
+          {
+            "node": "Prepare deal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rescue lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare deal": {
+      "main": [
+        [
+          {
+            "node": "Already has an open deal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already has an open deal?": {
+      "main": [
+        [
+          {
+            "node": "Prepare note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create deal in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create deal in HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Prepare note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rescue lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare note": {
+      "main": [
+        [
+          {
+            "node": "Save message as a note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save message as a note": {
+      "main": [
+        [
+          {
+            "node": "Prepare notifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare notifications": {
+      "main": [
+        [
+          {
+            "node": "Notify the team on Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Welcome email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rescue lead": {
+      "main": [
+        [
+          {
+            "node": "Notify the team on Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Welcome email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "errorWorkflowName": "Error alerts (Telegram)"
+  },
+  "pinData": {}
+}
