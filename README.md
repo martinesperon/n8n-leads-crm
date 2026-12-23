@@ -6,6 +6,8 @@ Automatización hecha con **n8n**, **HubSpot**, **Slack** y **Gmail** para agenc
 
 ![Demo: del formulario web a Slack, HubSpot y el mail](docs/capturas/demo.gif)
 
+▶️ **[Ver el video de 45 segundos](https://youtu.be/lx2UnwieV8s)** · [English version](https://youtu.be/1IO4qODU6qQ)
+
 ---
 
 ## El problema
@@ -78,6 +80,6 @@ Armo automatizaciones a medida: conecto las herramientas que ya usás para que l
 
 ## 🇬🇧 In English
 
-**Every website inquiry is saved in HubSpot, your team is notified on Slack right away, and the client gets an instant welcome email.** Contacts are never duplicated, leads are prioritized by budget and timeline, and if HubSpot is down the details still reach your team on Slack. Import the workflows from `workflows/en`.
+**Every website inquiry is saved in HubSpot, your team is notified on Slack right away, and the client gets an instant welcome email.** Contacts are never duplicated, leads are prioritized by budget and timeline, and if HubSpot is down the details still reach your team on Slack. Import the workflows from `workflows/en`. [Watch the 45-second demo](https://youtu.be/1IO4qODU6qQ).
 
 **Want something like this for your business?** Reach me on [Fiverr](https://www.fiverr.com/martinesperon), [Contra](https://contra.com/martin_esperon_9c2u0b93) or [Malt](https://www.malt.com/profile/martinesperon).
