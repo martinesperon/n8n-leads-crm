@@ -19,7 +19,7 @@
     },
     {
       "parameters": {
-        "content": "### 1 · Entrada\nLimpia los datos, descarta spam y calcula la prioridad según presupuesto y plazo.",
+        "content": "### 1 · Entrada\nLimpia los datos, separa el posible spam y calcula la prioridad según presupuesto y plazo. Lo separado se avisa por Slack, por si era una consulta real.",
         "width": 680,
         "height": 400,
         "color": 5
@@ -36,7 +36,7 @@
     {
       "parameters": {
         "content": "### 2 · HubSpot\nCrea o actualiza el contacto por email (no lo duplica). Si ya tiene un negocio abierto, suma la consulta ahí; si no, crea uno nuevo.",
-        "width": 1660,
+        "width": 1780,
         "height": 400,
         "color": 4
       },
@@ -51,8 +51,8 @@
     },
     {
       "parameters": {
-        "content": "### 3 · Avisos\nSlack para el equipo y mail para el cliente.",
-        "width": 560,
+        "content": "### 3 · Avisos\nMail para el cliente y Slack para el equipo. Si el mail falla, Slack lo dice. Si falla Slack, llega la alerta por Telegram.",
+        "width": 640,
         "height": 560,
         "color": 6
       },
@@ -61,13 +61,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2360,
+        2460,
         -200
       ]
     },
     {
       "parameters": {
-        "content": "### 🛟 Ningún lead se pierde\nSi HubSpot falla, los datos llegan igual por Slack.",
+        "content": "### 🛟 Ningún lead se pierde\nSi HubSpot falla, los datos llegan igual por Slack, con el mensaje completo.",
         "width": 780,
         "height": 260,
         "color": 3
@@ -202,7 +202,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Limpia los datos del formulario, descarta spam y calcula la prioridad\nconst f = $input.first().json;\nconst texto = (v, max) => String(v ?? '').replace(/[\\u0000-\\u0008\\u000B-\\u001F\\u007F]/g, '').trim().slice(0, max);\n\nconst nombreCompleto = texto(f.nombre, 120).replace(/\\s+/g, ' ');\nconst [nombre, ...resto] = nombreCompleto.split(' ');\nconst lead = {\n  nombreCompleto, nombre, apellido: resto.join(' '),\n  email: texto(f.email, 200).toLowerCase(),\n  telefono: texto(f.telefono, 40),\n  empresa: texto(f.empresa, 120),\n  servicio: texto(f.servicio, 80),\n  presupuesto: texto(f.presupuesto, 80),\n  plazo: texto(f.plazo, 80),\n  mensaje: texto(f.mensaje, 3000),\n};\n\n// Prioridad: presupuesto + plazo\nconst PUNTOS_PRESUPUESTO = {\"Menos de USD 500\":0,\"USD 500 a 2.000\":1,\"Más de USD 2.000\":2,\"Todavía no lo sé\":1};\nconst PUNTOS_PLAZO = {\"Lo antes posible\":2,\"En 1 a 3 meses\":1,\"Solo estoy averiguando\":0};\nconst puntos = (PUNTOS_PRESUPUESTO[lead.presupuesto] ?? 0) + (PUNTOS_PLAZO[lead.plazo] ?? 0);\nlead.prioridad = puntos >= 3 ? 'high' : puntos === 2 ? 'medium' : 'low';\n\n// Spam típico: links en el nombre o varios links en el mensaje\nconst links = (t) => (t.match(/https?:\\/\\/|www\\./gi) || []).length;\nconst emailOk = /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(lead.email);\nlead.valido = emailOk && nombre !== '' && links(lead.nombreCompleto) === 0 && links(lead.mensaje) <= 2;\n\n// Solo se mandan los campos completos, para no borrar datos que ya estén en HubSpot\nconst properties = Object.fromEntries(Object.entries({\n  email: lead.email, firstname: lead.nombre, lastname: lead.apellido, phone: lead.telefono, company: lead.empresa,\n}).filter(([, v]) => v));\nlead.payloadContacto = { inputs: [{ id: lead.email, idProperty: 'email', properties }] };\n\nreturn [{ json: lead }];"
+        "jsCode": "// Limpia los datos del formulario, separa el posible spam y calcula la prioridad\nconst f = $input.first().json;\nconst texto = (v, max) => String(v ?? '').replace(/[\\u0000-\\u0008\\u000B-\\u001F\\u007F]/g, '').trim().slice(0, max);\n\nconst nombreCompleto = texto(f.nombre, 120).replace(/\\s+/g, ' ');\nconst [nombre, ...resto] = nombreCompleto.split(' ');\nconst lead = {\n  nombreCompleto, nombre, apellido: resto.join(' '),\n  email: texto(f.email, 200).toLowerCase(),\n  telefono: texto(f.telefono, 40),\n  empresa: texto(f.empresa, 120),\n  servicio: texto(f.servicio, 80),\n  presupuesto: texto(f.presupuesto, 80),\n  plazo: texto(f.plazo, 80),\n  mensaje: texto(f.mensaje, 10000),\n};\nif (texto(f.mensaje).length > 10000) lead.mensaje += \"\\n[mensaje cortado]\";\n\n// Prioridad: presupuesto + plazo\nconst PUNTOS_PRESUPUESTO = {\"Menos de USD 500\":0,\"USD 500 a 2.000\":1,\"Más de USD 2.000\":2,\"Todavía no lo sé\":1};\nconst PUNTOS_PLAZO = {\"Lo antes posible\":2,\"En 1 a 3 meses\":1,\"Solo estoy averiguando\":0};\nconst puntos = (PUNTOS_PRESUPUESTO[lead.presupuesto] ?? 0) + (PUNTOS_PLAZO[lead.plazo] ?? 0);\nlead.prioridad = puntos >= 3 ? 'high' : puntos === 2 ? 'medium' : 'low';\n\n// Spam típico: links en el nombre o varios links en el mensaje. \"https://www.\" es un solo link\nconst links = (t) => (t.match(/(?:https?:\\/\\/|www\\.)\\S+/gi) || []).length;\nconst emailOk = /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(lead.email);\nlead.motivo = !emailOk ? 'mail' : nombre === '' || links(lead.nombreCompleto) > 0 ? 'nombre' : links(lead.mensaje) > 2 ? 'links' : '';\nlead.valido = lead.motivo === '';\n\n// Solo se mandan los campos completos, para no borrar datos que ya estén en HubSpot\nconst properties = Object.fromEntries(Object.entries({\n  email: lead.email, firstname: lead.nombre, lastname: lead.apellido, phone: lead.telefono, company: lead.empresa,\n}).filter(([, v]) => v));\nlead.payloadContacto = { inputs: [{ id: lead.email, idProperty: 'email', properties }] };\n\nreturn [{ json: lead }];"
       },
       "id": "079c9420-1fed-4b73-a03d-8405d912342d",
       "name": "Ordenar y priorizar",
@@ -403,24 +403,27 @@
         2080,
         -60
       ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Arma el aviso de Slack y el mail de bienvenida\nconst lead = $('Ordenar y priorizar').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 Prioridad alta\",\"medium\":\"🟡 Prioridad media\",\"low\":\"🔵 Prioridad baja\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = (t) => slack(t).replace(/\"/g, '&quot;');\nconst mensaje = lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje;\nconst ficha = [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(mensaje ? ['', ...slack(mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\n\nconst mail = {\n  mailPara: lead.email,\n  mailAsunto: \"Recibimos tu consulta\",\n  mailHtml: `<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px\">\n<p>Hola ${html(lead.nombre)},</p>\n<p>Gracias por escribirnos. Ya estamos revisando tu consulta sobre <b>${html(lead.servicio)}</b>.</p>\n<p>Te vamos a responder en menos de 24 horas hábiles. Si querés sumar algún detalle, respondé este mail.</p>\n<p>Un saludo,<br><b>Estudio Norte</b></p>\n</div>`,\n};\n\nconst datos = $('Preparar negocio').first().json;\nconst negocioId = $('Preparar nota').first().json.negocioId;\nconst link = `https://app.hubspot.com/contacts/PEGÁ_ACÁ_TU_HUB_ID/record/0-3/${negocioId}`;\nconst titulo = datos.tieneNegocio ? \"Volvió a escribir (ya tenía un negocio abierto)\" : \"Nuevo lead\";\n\nreturn [{ json: {\n  textoSlack: `*${titulo}* · ${PRIORIDAD[lead.prioridad]}\\n\\n${ficha}\\n\\n<${link}|Abrir en HubSpot>`,\n  ...mail,\n} }];"
+        "jsCode": "// Arma el aviso de Slack y el mail de bienvenida\nconst lead = $('Ordenar y priorizar').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 Prioridad alta\",\"medium\":\"🟡 Prioridad media\",\"low\":\"🔵 Prioridad baja\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst armarFicha = (completo) => [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(lead.mensaje ? ['', ...slack(!completo && lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\nconst html = (t) => slack(t).replace(/\"/g, '&quot;');\n\nconst mail = {\n  mailPara: lead.email,\n  mailAsunto: \"Recibimos tu consulta\",\n  mailHtml: `<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px\">\n<p>Hola ${html(lead.nombre)},</p>\n<p>Gracias por escribirnos. Ya estamos revisando tu consulta sobre <b>${html(lead.servicio)}</b>.</p>\n<p>Te vamos a responder en menos de 24 horas hábiles. Si querés sumar algún detalle, respondé este mail.</p>\n<p>Un saludo,<br><b>Estudio Norte</b></p>\n</div>`,\n};\n\nconst datos = $('Preparar negocio').first().json;\nconst negocioId = $('Preparar nota').first().json.negocioId;\nconst link = `https://app.hubspot.com/contacts/PEGÁ_ACÁ_TU_HUB_ID/record/0-3/${negocioId}`;\n// Si la nota falló, el mensaje va entero: Slack pasa a ser la única copia\nconst sinNota = Boolean($input.first().json.error);\nconst titulo = datos.tieneNegocio ? \"Volvió a escribir (ya tenía un negocio abierto)\" : \"Nuevo lead\";\n\nreturn [{ json: {\n  textoSlack: `*${titulo}* · ${PRIORIDAD[lead.prioridad]}\\n\\n${armarFicha(sinNota)}\\n\\n${sinNota ? \"⚠️ La consulta no se pudo guardar como nota en HubSpot. Copiala desde acá.\\n\\n\" : ''}<${link}|Abrir en HubSpot>`,\n  ...mail,\n} }];"
       },
       "id": "f941881d-d5ef-4cf2-a076-6036d374c19c",
       "name": "Preparar avisos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
+        2300,
         -60
       ]
     },
     {
       "parameters": {
-        "jsCode": "// HubSpot no respondió bien: el equipo recibe igual los datos por Slack\nconst lead = $('Ordenar y priorizar').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 Prioridad alta\",\"medium\":\"🟡 Prioridad media\",\"low\":\"🔵 Prioridad baja\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst html = (t) => slack(t).replace(/\"/g, '&quot;');\nconst mensaje = lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje;\nconst ficha = [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(mensaje ? ['', ...slack(mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\n\nconst mail = {\n  mailPara: lead.email,\n  mailAsunto: \"Recibimos tu consulta\",\n  mailHtml: `<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px\">\n<p>Hola ${html(lead.nombre)},</p>\n<p>Gracias por escribirnos. Ya estamos revisando tu consulta sobre <b>${html(lead.servicio)}</b>.</p>\n<p>Te vamos a responder en menos de 24 horas hábiles. Si querés sumar algún detalle, respondé este mail.</p>\n<p>Un saludo,<br><b>Estudio Norte</b></p>\n</div>`,\n};\n\nconst e = $input.first().json.error;\nconst error = String(e?.message || e?.description || e || '').slice(0, 300);\n\nreturn [{ json: {\n  textoSlack: `*⚠️ No se pudo guardar en HubSpot. Cargalo a mano:*\\n${PRIORIDAD[lead.prioridad]}\\n\\n${ficha}\\n\\n_Error: ${slack(error)}_`,\n  ...mail,\n} }];"
+        "jsCode": "// HubSpot no respondió bien: el equipo recibe igual los datos por Slack\nconst lead = $('Ordenar y priorizar').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 Prioridad alta\",\"medium\":\"🟡 Prioridad media\",\"low\":\"🔵 Prioridad baja\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst armarFicha = (completo) => [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(lead.mensaje ? ['', ...slack(!completo && lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\nconst html = (t) => slack(t).replace(/\"/g, '&quot;');\n\nconst mail = {\n  mailPara: lead.email,\n  mailAsunto: \"Recibimos tu consulta\",\n  mailHtml: `<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#222;max-width:560px\">\n<p>Hola ${html(lead.nombre)},</p>\n<p>Gracias por escribirnos. Ya estamos revisando tu consulta sobre <b>${html(lead.servicio)}</b>.</p>\n<p>Te vamos a responder en menos de 24 horas hábiles. Si querés sumar algún detalle, respondé este mail.</p>\n<p>Un saludo,<br><b>Estudio Norte</b></p>\n</div>`,\n};\n\nconst e = $input.first().json.error;\nconst error = String(e?.message || e?.description || e || '').slice(0, 300);\n\nreturn [{ json: {\n  textoSlack: `*⚠️ No se pudo guardar en HubSpot. Cargalo a mano:*\\n${PRIORIDAD[lead.prioridad]}\\n\\n${armarFicha(true)}\\n\\n_Error: ${slack(error)}_`,\n  ...mail,\n} }];"
       },
       "id": "ddd3156f-9238-449e-a906-e9eafe9b2368",
       "name": "Rescatar lead",
@@ -428,6 +431,19 @@
       "typeVersion": 2,
       "position": [
         1880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// El filtro puede equivocarse: el equipo ve lo que quedó afuera y por qué\nconst lead = $('Ordenar y priorizar').first().json;\nconst PRIORIDAD = {\"high\":\"🔥 Prioridad alta\",\"medium\":\"🟡 Prioridad media\",\"low\":\"🔵 Prioridad baja\"};\n\n// En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario\nconst slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst armarFicha = (completo) => [\n  `👤 ${slack(lead.nombreCompleto)}${lead.empresa ? ' · ' + slack(lead.empresa) : ''}`,\n  `✉️ ${slack(lead.email)}   📞 ${slack(lead.telefono)}`,\n  `🛠️ ${slack(lead.servicio)}   💰 ${slack(lead.presupuesto)}   ⏱️ ${slack(lead.plazo)}`,\n  ...(lead.mensaje ? ['', ...slack(!completo && lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje).split('\\n').map((l) => '> ' + l)] : []),\n].join('\\n');\nconst MOTIVOS = {\"mail\":\"el mail no es válido\",\"nombre\":\"el nombre está vacío o tiene un link\",\"links\":\"el mensaje tiene más de dos links\"};\n\nreturn [{ json: { textoSlack: `*🗑️ Posible spam: no se guardó en HubSpot* (${MOTIVOS[lead.motivo]})\\n\\n${armarFicha(true)}\\n\\n_Si es una consulta real, cargala a mano. A esta persona no se le mandó el mail de bienvenida._` } }];"
+      },
+      "id": "3b86afd7-66db-4d4d-addd-f65fc0cf61af",
+      "name": "Avisar posible spam",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
         340
       ]
     },
@@ -442,7 +458,7 @@
           "value": "PEGÁ_ACÁ_TU_CANAL_DE_SLACK"
         },
         "messageType": "text",
-        "text": "={{ $json.textoSlack }}",
+        "text": "={{ $json.textoSlack ?? (($('Preparar avisos').isExecuted ? $('Preparar avisos') : $('Rescatar lead')).first().json.textoSlack + ($json.error ? \"\\n\\n⚠️ No se pudo mandar el mail de bienvenida.\" : '')) }}",
         "otherOptions": {
           "includeLinkToWorkflow": false,
           "unfurl_links": false,
@@ -454,13 +470,14 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        2680,
-        -60
+        2700,
+        80
       ],
       "webhookId": "1dcdc173-3b16-4ecd-a63a-a54dc512bc35",
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -478,10 +495,24 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        2680,
-        180
+        2520,
+        80
       ],
-      "webhookId": "3d68d86a-be8a-4b7a-a4a6-5043d7edcb61"
+      "webhookId": "3d68d86a-be8a-4b7a-a4a6-5043d7edcb61",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ $('Avisar posible spam').isExecuted ? \"Slack no respondió y quedó sin revisar un posible spam. Los datos están en esta ejecución, en el paso Ordenar y priorizar.\" : $('Preparar avisos').isExecuted ? \"Slack no respondió y el equipo no se enteró de un lead. Está guardado en HubSpot.\" : \"Fallaron HubSpot y Slack: el lead quedó solo en esta ejecución. Abrila y copiá los datos del paso Ordenar y priorizar.\" }}"
+      },
+      "id": "bac02f7c-4fe4-4cd6-a516-569dae99f756",
+      "name": "Avisar que falló Slack",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2920,
+        180
+      ]
     }
   ],
   "connections": {
@@ -516,7 +547,24 @@
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Avisar posible spam",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar posible spam": {
+      "main": [
+        [
+          {
+            "node": "Avisar al equipo por Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Guardar contacto en HubSpot": {
@@ -628,11 +676,6 @@
       "main": [
         [
           {
-            "node": "Avisar al equipo por Slack",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Mail de bienvenida",
             "type": "main",
             "index": 0
@@ -644,12 +687,30 @@
       "main": [
         [
           {
+            "node": "Mail de bienvenida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail de bienvenida": {
+      "main": [
+        [
+          {
             "node": "Avisar al equipo por Slack",
             "type": "main",
             "index": 0
-          },
+          }
+        ]
+      ]
+    },
+    "Avisar al equipo por Slack": {
+      "main": [
+        [],
+        [
           {
-            "node": "Mail de bienvenida",
+            "node": "Avisar que falló Slack",
             "type": "main",
             "index": 0
           }

@@ -58,7 +58,16 @@ const NEGOCIOS = {
       presupuesto: 'Presupuesto estimado', plazo: '¿Para cuándo?', mensaje: 'Contanos un poco más',
     },
     prioridad: { high: '🔥 Prioridad alta', medium: '🟡 Prioridad media', low: '🔵 Prioridad baja' },
-    slack: { nuevo: 'Nuevo lead', volvio: 'Volvió a escribir (ya tenía un negocio abierto)', rescate: '⚠️ No se pudo guardar en HubSpot. Cargalo a mano:', ver: 'Abrir en HubSpot', error: 'Error' },
+    slack: { nuevo: 'Nuevo lead', volvio: 'Volvió a escribir (ya tenía un negocio abierto)', rescate: '⚠️ No se pudo guardar en HubSpot. Cargalo a mano:', ver: 'Abrir en HubSpot', error: 'Error',
+      dudoso: '🗑️ Posible spam: no se guardó en HubSpot', motivos: { mail: 'el mail no es válido', nombre: 'el nombre está vacío o tiene un link', links: 'el mensaje tiene más de dos links' }, siEsReal: 'Si es una consulta real, cargala a mano. A esta persona no se le mandó el mail de bienvenida.',
+      sinNota: '⚠️ La consulta no se pudo guardar como nota en HubSpot. Copiala desde acá.', sinMail: '⚠️ No se pudo mandar el mail de bienvenida.',
+    },
+    cortado: '[mensaje cortado]',
+    sinAviso: {
+      guardado: 'Slack no respondió y el equipo no se enteró de un lead. Está guardado en HubSpot.',
+      perdido: 'Fallaron HubSpot y Slack: el lead quedó solo en esta ejecución. Abrila y copiá los datos del paso Ordenar y priorizar.',
+      dudoso: 'Slack no respondió y quedó sin revisar un posible spam. Los datos están en esta ejecución, en el paso Ordenar y priorizar.',
+    },
     nota: 'Consulta desde el formulario web',
     mail: {
       asunto: 'Recibimos tu consulta',
@@ -67,15 +76,15 @@ const NEGOCIOS = {
     nodos: {
       form: 'Formulario web', preparar: 'Ordenar y priorizar', valido: '¿Es una consulta real?', contacto: 'Guardar contacto en HubSpot',
       buscar: 'Buscar negocio abierto', elegir: 'Preparar negocio', tiene: '¿Ya tiene un negocio abierto?', negocio: 'Crear negocio en HubSpot',
-      armarNota: 'Preparar nota', nota: 'Guardar consulta como nota', avisos: 'Preparar avisos', rescate: 'Rescatar lead', slack: 'Avisar al equipo por Slack', mail: 'Mail de bienvenida',
+      armarNota: 'Preparar nota', nota: 'Guardar consulta como nota', avisos: 'Preparar avisos', rescate: 'Rescatar lead', dudoso: 'Avisar posible spam', sinAviso: 'Avisar que falló Slack', slack: 'Avisar al equipo por Slack', mail: 'Mail de bienvenida',
       alertaTrigger: 'Cuando falla un workflow', alertaTelegram: 'Avisar del error',
     },
     notas: {
       resumen: '## 🎯 Leads a CRM\nCada consulta del formulario web se guarda sola en **HubSpot**, el equipo se entera al instante por **Slack** y el cliente recibe un **mail de bienvenida**.\n\n**Antes de activar:** conectá HubSpot, Slack y Gmail (credenciales), elegí el canal de Slack y completá tu Hub ID.',
-      entrada: '### 1 · Entrada\nLimpia los datos, descarta spam y calcula la prioridad según presupuesto y plazo.',
+      entrada: '### 1 · Entrada\nLimpia los datos, separa el posible spam y calcula la prioridad según presupuesto y plazo. Lo separado se avisa por Slack, por si era una consulta real.',
       crm: '### 2 · HubSpot\nCrea o actualiza el contacto por email (no lo duplica). Si ya tiene un negocio abierto, suma la consulta ahí; si no, crea uno nuevo.',
-      avisos: '### 3 · Avisos\nSlack para el equipo y mail para el cliente.',
-      rescate: '### 🛟 Ningún lead se pierde\nSi HubSpot falla, los datos llegan igual por Slack.',
+      avisos: '### 3 · Avisos\nMail para el cliente y Slack para el equipo. Si el mail falla, Slack lo dice. Si falla Slack, llega la alerta por Telegram.',
+      rescate: '### 🛟 Ningún lead se pierde\nSi HubSpot falla, los datos llegan igual por Slack, con el mensaje completo.',
       alertas: '## 🚨 Alertas de error\nSe dispara cuando falla cualquier workflow que lo tenga configurado como *Error workflow* y avisa por Telegram.',
     },
     alerta: { titulo: '🚨 Falló un workflow', workflow: 'Workflow', paso: 'Paso que falló', error: 'Error', ver: 'Ver la ejecución' },
@@ -96,7 +105,16 @@ const NEGOCIOS = {
       presupuesto: 'Estimated budget', plazo: 'When do you need it?', mensaje: 'Tell us a bit more',
     },
     prioridad: { high: '🔥 High priority', medium: '🟡 Medium priority', low: '🔵 Low priority' },
-    slack: { nuevo: 'New lead', volvio: 'Wrote again (already has an open deal)', rescate: '⚠️ Could not be saved in HubSpot. Please add it manually:', ver: 'Open in HubSpot', error: 'Error' },
+    slack: { nuevo: 'New lead', volvio: 'Wrote again (already has an open deal)', rescate: '⚠️ Could not be saved in HubSpot. Please add it manually:', ver: 'Open in HubSpot', error: 'Error',
+      dudoso: '🗑️ Possible spam: not saved in HubSpot', motivos: { mail: 'the email is not valid', nombre: 'the name is empty or contains a link', links: 'the message has more than two links' }, siEsReal: 'If it is a real request, please add it manually. This person did not get the welcome email.',
+      sinNota: '⚠️ The message could not be saved as a note in HubSpot. Please copy it from here.', sinMail: '⚠️ The welcome email could not be sent.',
+    },
+    cortado: '[message truncated]',
+    sinAviso: {
+      guardado: 'Slack did not respond and the team was not told about a lead. It is saved in HubSpot.',
+      perdido: 'HubSpot and Slack both failed: the lead is only in this execution. Open it and copy the details from the step Clean and prioritize.',
+      dudoso: 'Slack did not respond and a possible spam message was not reviewed. The details are in this execution, in the step Clean and prioritize.',
+    },
     nota: 'Message from the website form',
     mail: {
       asunto: 'We received your message',
@@ -105,15 +123,15 @@ const NEGOCIOS = {
     nodos: {
       form: 'Website form', preparar: 'Clean and prioritize', valido: 'Is it a real request?', contacto: 'Save contact in HubSpot',
       buscar: 'Find open deal', elegir: 'Prepare deal', tiene: 'Already has an open deal?', negocio: 'Create deal in HubSpot',
-      armarNota: 'Prepare note', nota: 'Save message as a note', avisos: 'Prepare notifications', rescate: 'Rescue lead', slack: 'Notify the team on Slack', mail: 'Welcome email',
+      armarNota: 'Prepare note', nota: 'Save message as a note', avisos: 'Prepare notifications', rescate: 'Rescue lead', dudoso: 'Flag possible spam', sinAviso: 'Report Slack failure', slack: 'Notify the team on Slack', mail: 'Welcome email',
       alertaTrigger: 'When a workflow fails', alertaTelegram: 'Send error alert',
     },
     notas: {
       resumen: '## 🎯 Leads to CRM\nEvery website form submission is saved in **HubSpot**, the team is notified on **Slack** right away, and the client gets a **welcome email**.\n\n**Before activating:** connect HubSpot, Slack and Gmail (credentials), choose the Slack channel and fill in your Hub ID.',
-      entrada: '### 1 · Intake\nCleans the data, drops spam and sets the priority from budget and timeline.',
+      entrada: '### 1 · Intake\nCleans the data, sets possible spam aside and sets the priority from budget and timeline. Anything set aside is reported on Slack, in case it was a real request.',
       crm: '### 2 · HubSpot\nCreates or updates the contact by email (no duplicates). If there is already an open deal, the message is added to it; otherwise a new deal is created.',
-      avisos: '### 3 · Notifications\nSlack for the team and an email for the client.',
-      rescate: '### 🛟 No lead gets lost\nIf HubSpot fails, the details still arrive on Slack.',
+      avisos: '### 3 · Notifications\nEmail for the client and Slack for the team. If the email fails, Slack says so. If Slack fails, the Telegram alert is sent.',
+      rescate: '### 🛟 No lead gets lost\nIf HubSpot fails, the details still arrive on Slack, with the full message.',
       alertas: '## 🚨 Error alerts\nRuns whenever a workflow that uses it as its *Error workflow* fails, and sends an alert on Telegram.',
     },
     alerta: { titulo: '🚨 A workflow failed', workflow: 'Workflow', paso: 'Failed step', error: 'Error', ver: 'Open the execution' },
@@ -122,7 +140,7 @@ const NEGOCIOS = {
 
 // ── Código de los nodos Code ──
 
-const CODIGO_PREPARAR = (n) => `// Limpia los datos del formulario, descarta spam y calcula la prioridad
+const CODIGO_PREPARAR = (n) => `// Limpia los datos del formulario, separa el posible spam y calcula la prioridad
 const f = $input.first().json;
 const texto = (v, max) => String(v ?? '').replace(/[\\u0000-\\u0008\\u000B-\\u001F\\u007F]/g, '').trim().slice(0, max);
 
@@ -136,8 +154,9 @@ const lead = {
   servicio: texto(f.servicio, 80),
   presupuesto: texto(f.presupuesto, 80),
   plazo: texto(f.plazo, 80),
-  mensaje: texto(f.mensaje, 3000),
+  mensaje: texto(f.mensaje, 10000),
 };
+if (texto(f.mensaje).length > 10000) lead.mensaje += ${JSON.stringify('\n' + n.cortado)};
 
 // Prioridad: presupuesto + plazo
 const PUNTOS_PRESUPUESTO = ${JSON.stringify(Object.fromEntries(n.presupuestos))};
@@ -145,10 +164,11 @@ const PUNTOS_PLAZO = ${JSON.stringify(Object.fromEntries(n.plazos))};
 const puntos = (PUNTOS_PRESUPUESTO[lead.presupuesto] ?? 0) + (PUNTOS_PLAZO[lead.plazo] ?? 0);
 lead.prioridad = puntos >= 3 ? 'high' : puntos === 2 ? 'medium' : 'low';
 
-// Spam típico: links en el nombre o varios links en el mensaje
-const links = (t) => (t.match(/https?:\\/\\/|www\\./gi) || []).length;
+// Spam típico: links en el nombre o varios links en el mensaje. "https://www." es un solo link
+const links = (t) => (t.match(/(?:https?:\\/\\/|www\\.)\\S+/gi) || []).length;
 const emailOk = /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(lead.email);
-lead.valido = emailOk && nombre !== '' && links(lead.nombreCompleto) === 0 && links(lead.mensaje) <= 2;
+lead.motivo = !emailOk ? 'mail' : nombre === '' || links(lead.nombreCompleto) > 0 ? 'nombre' : links(lead.mensaje) > 2 ? 'links' : '';
+lead.valido = lead.motivo === '';
 
 // Solo se mandan los campos completos, para no borrar datos que ya estén en HubSpot
 const properties = Object.fromEntries(Object.entries({
@@ -203,20 +223,21 @@ return [{ json: {
   },
 } }];`;
 
-// Partes compartidas por "Preparar avisos" y "Rescatar lead"
-const AVISOS_COMUN = (n, N) => `const lead = $('${N.preparar}').first().json;
+// Partes compartidas por los avisos. completo: true manda el mensaje entero, porque Slack puede ser la única copia
+const FICHA_COMUN = (n, N) => `const lead = $('${N.preparar}').first().json;
 const PRIORIDAD = ${JSON.stringify(n.prioridad)};
 
 // En Slack, < > y & se escapan para que nadie pueda meter links o menciones desde el formulario
 const slack = (t) => String(t || '—').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const html = (t) => slack(t).replace(/"/g, '&quot;');
-const mensaje = lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje;
-const ficha = [
+const armarFicha = (completo) => [
   \`👤 \${slack(lead.nombreCompleto)}\${lead.empresa ? ' · ' + slack(lead.empresa) : ''}\`,
   \`✉️ \${slack(lead.email)}   📞 \${slack(lead.telefono)}\`,
   \`🛠️ \${slack(lead.servicio)}   💰 \${slack(lead.presupuesto)}   ⏱️ \${slack(lead.plazo)}\`,
-  ...(mensaje ? ['', ...slack(mensaje).split('\\n').map((l) => '> ' + l)] : []),
-].join('\\n');
+  ...(lead.mensaje ? ['', ...slack(!completo && lead.mensaje.length > 600 ? lead.mensaje.slice(0, 600) + '…' : lead.mensaje).split('\\n').map((l) => '> ' + l)] : []),
+].join('\\n');`;
+
+const AVISOS_COMUN = (n, N) => `${FICHA_COMUN(n, N)}
+const html = (t) => slack(t).replace(/"/g, '&quot;');
 
 const mail = {
   mailPara: lead.email,
@@ -235,10 +256,12 @@ ${AVISOS_COMUN(n, N)}
 const datos = $('${N.elegir}').first().json;
 const negocioId = $('${N.armarNota}').first().json.negocioId;
 const link = \`https://app.hubspot.com/contacts/${MARCADOR_HUB}/record/0-3/\${negocioId}\`;
+// Si la nota falló, el mensaje va entero: Slack pasa a ser la única copia
+const sinNota = Boolean($input.first().json.error);
 const titulo = datos.tieneNegocio ? ${JSON.stringify(n.slack.volvio)} : ${JSON.stringify(n.slack.nuevo)};
 
 return [{ json: {
-  textoSlack: \`*\${titulo}* · \${PRIORIDAD[lead.prioridad]}\\n\\n\${ficha}\\n\\n<\${link}|${n.slack.ver}>\`,
+  textoSlack: \`*\${titulo}* · \${PRIORIDAD[lead.prioridad]}\\n\\n\${armarFicha(sinNota)}\\n\\n\${sinNota ? ${JSON.stringify(n.slack.sinNota + '\n\n')} : ''}<\${link}|${n.slack.ver}>\`,
   ...mail,
 } }];`;
 
@@ -249,9 +272,15 @@ const e = $input.first().json.error;
 const error = String(e?.message || e?.description || e || '').slice(0, 300);
 
 return [{ json: {
-  textoSlack: \`*${n.slack.rescate}*\\n\${PRIORIDAD[lead.prioridad]}\\n\\n\${ficha}\\n\\n_${n.slack.error}: \${slack(error)}_\`,
+  textoSlack: \`*${n.slack.rescate}*\\n\${PRIORIDAD[lead.prioridad]}\\n\\n\${armarFicha(true)}\\n\\n_${n.slack.error}: \${slack(error)}_\`,
   ...mail,
 } }];`;
+
+const CODIGO_DUDOSO = (n, N) => `// El filtro puede equivocarse: el equipo ve lo que quedó afuera y por qué
+${FICHA_COMUN(n, N)}
+const MOTIVOS = ${JSON.stringify(n.slack.motivos)};
+
+return [{ json: { textoSlack: \`*${n.slack.dudoso}* (\${MOTIVOS[lead.motivo]})\\n\\n\${armarFicha(true)}\\n\\n_${n.slack.siEsReal}_\` } }];`;
 
 // ── Armado de cada idioma ──
 const conectar = (node) => ({ node, type: 'main', index: 0 });
@@ -317,8 +346,8 @@ function generar(lang, n) {
     nodes: [
       nota('1', n.notas.resumen, [-60, -520], 1000, 220, 7),
       nota('2', n.notas.entrada, [-60, -200], 680, 400, 5),
-      nota('3', n.notas.crm, [660, -200], 1660, 400, 4),
-      nota('4', n.notas.avisos, [2360, -200], 560, 560, 6),
+      nota('3', n.notas.crm, [660, -200], 1780, 400, 4),
+      nota('4', n.notas.avisos, [2460, -200], 640, 560, 6),
       nota('5', n.notas.rescate, [1540, 240], 780, 260, 3),
       formulario,
       code('preparar', CODIGO_PREPARAR(n), [220, 0]),
@@ -329,32 +358,44 @@ function generar(lang, n) {
       si('tiene', 'tieneNegocio', [1380, -20]),
       hubspot('negocio', '/deals', '={{ JSON.stringify($json.payloadNegocio) }}', [1600, 40]),
       code('armarNota', CODIGO_NOTA(n, N), [1840, -60]),
-      // Si solo falla la nota, el contacto y el negocio ya están guardados: el flujo sigue
-      hubspot('nota', '/notes', '={{ JSON.stringify($json.payloadNota) }}', [2080, -60], { onError: 'continueRegularOutput' }),
-      code('avisos', CODIGO_AVISOS(n, N), [2420, -60]),
+      // Si falla la nota, el flujo sigue y el aviso de Slack lleva el mensaje completo.
+      // Se reintenta: una nota repetida molesta menos que una perdida
+      hubspot('nota', '/notes', '={{ JSON.stringify($json.payloadNota) }}', [2080, -60], { reintentar: true, onError: 'continueRegularOutput' }),
+      code('avisos', CODIGO_AVISOS(n, N), [2300, -60]),
       code('rescate', CODIGO_RESCATE(n, N), [1880, 340]),
+      code('dudoso', CODIGO_DUDOSO(n, N), [440, 340]),
       {
         parameters: {
           resource: 'message', operation: 'post', select: 'channel',
           channelId: { __rl: true, mode: 'name', value: MARCADOR_CANAL },
-          messageType: 'text', text: '={{ $json.textoSlack }}',
+          messageType: 'text',
+          // Llega desde el mail (que reemplaza los datos) o directo desde el aviso de posible spam
+          text: `={{ $json.textoSlack ?? (($('${N.avisos}').isExecuted ? $('${N.avisos}') : $('${N.rescate}')).first().json.textoSlack + ($json.error ? ${JSON.stringify('\n\n' + n.slack.sinMail)} : '')) }}`,
           otherOptions: { includeLinkToWorkflow: false, unfurl_links: false, unfurl_media: false },
         },
-        id: id('slack'), name: N.slack, type: 'n8n-nodes-base.slack', typeVersion: 2.3, position: [2680, -60], webhookId: id('slack-webhook'),
-        retryOnFail: true, maxTries: 3, waitBetweenTries: 2000,
+        id: id('slack'), name: N.slack, type: 'n8n-nodes-base.slack', typeVersion: 2.3, position: [2700, 80], webhookId: id('slack-webhook'),
+        retryOnFail: true, maxTries: 3, waitBetweenTries: 2000, onError: 'continueErrorOutput',
       },
       {
         parameters: {
           sendTo: '={{ $json.mailPara }}', subject: '={{ $json.mailAsunto }}', emailType: 'html', message: '={{ $json.mailHtml }}',
           options: { appendAttribution: false, senderName: n.negocio },
         },
-        id: id('mail'), name: N.mail, type: 'n8n-nodes-base.gmail', typeVersion: 2.1, position: [2680, 180], webhookId: id('mail-webhook'),
+        id: id('mail'), name: N.mail, type: 'n8n-nodes-base.gmail', typeVersion: 2.1, position: [2520, 80], webhookId: id('mail-webhook'),
+        // Sin reintentos, para no mandarlo dos veces. Si falla, lo dice el aviso de Slack
+        onError: 'continueRegularOutput',
+      },
+      {
+        // Corta la ejecución a propósito: así sale la alerta de Telegram, y dice dónde está el lead
+        parameters: { errorMessage: `={{ $('${N.dudoso}').isExecuted ? ${JSON.stringify(n.sinAviso.dudoso)} : $('${N.avisos}').isExecuted ? ${JSON.stringify(n.sinAviso.guardado)} : ${JSON.stringify(n.sinAviso.perdido)} }}` },
+        id: id('sinAviso'), name: N.sinAviso, type: 'n8n-nodes-base.stopAndError', typeVersion: 1, position: [2920, 180],
       },
     ],
     connections: {
       [N.form]: { main: [[conectar(N.preparar)]] },
       [N.preparar]: { main: [[conectar(N.valido)]] },
-      [N.valido]: { main: [[conectar(N.contacto)], []] },
+      [N.valido]: { main: [[conectar(N.contacto)], [conectar(N.dudoso)]] },
+      [N.dudoso]: { main: [[conectar(N.slack)]] },
       [N.contacto]: { main: [[conectar(N.buscar)], [conectar(N.rescate)]] },
       [N.buscar]: { main: [[conectar(N.elegir)], [conectar(N.rescate)]] },
       [N.elegir]: { main: [[conectar(N.tiene)]] },
@@ -362,8 +403,10 @@ function generar(lang, n) {
       [N.negocio]: { main: [[conectar(N.armarNota)], [conectar(N.rescate)]] },
       [N.armarNota]: { main: [[conectar(N.nota)]] },
       [N.nota]: { main: [[conectar(N.avisos)]] },
-      [N.avisos]: { main: [[conectar(N.slack), conectar(N.mail)]] },
-      [N.rescate]: { main: [[conectar(N.slack), conectar(N.mail)]] },
+      [N.avisos]: { main: [[conectar(N.mail)]] },
+      [N.rescate]: { main: [[conectar(N.mail)]] },
+      [N.mail]: { main: [[conectar(N.slack)]] },
+      [N.slack]: { main: [[], [conectar(N.sinAviso)]] },
     },
     active: false,
     settings: { executionOrder: 'v1', timezone: n.zona, saveManualExecutions: true },

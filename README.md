@@ -28,8 +28,9 @@ Automatización hecha con **n8n**, **HubSpot**, **Slack** y **Gmail** para agenc
 
 ```mermaid
 flowchart LR
-  A["📝 Formulario web"] --> B["🧹 Limpia los datos,<br/>filtra spam y prioriza"]
+  A["📝 Formulario web"] --> B["🧹 Limpia los datos,<br/>separa el spam y prioriza"]
   B --> C["👤 Crea o actualiza<br/>el contacto en HubSpot"]
+  B -. "Posible spam" .-> I["🗑️ Aviso en Slack<br/>para revisarlo"]
   C --> D{"¿Ya tiene un<br/>negocio abierto?"}
   D -- "No" --> E["💼 Crea el negocio"]
   D -- "Sí" --> F["📎 Suma la consulta<br/>al que ya existe"]
@@ -40,7 +41,8 @@ flowchart LR
 
 ## Detalles que hacen la diferencia
 
-- **Ningún lead se pierde:** si HubSpot no responde, el equipo recibe los datos por Slack para cargarlos a mano.
+- **Ningún lead se pierde:** si HubSpot no responde, el equipo recibe la consulta completa por Slack para cargarla a mano. Si tampoco responde Slack, una alerta de Telegram dice dónde recuperarla.
+- **El spam no se descarta a ciegas:** lo que el filtro separa llega a Slack con el motivo, por si era una consulta real.
 - **Prioridad automática** según presupuesto y plazo, para contestar primero lo más importante.
 - **Sin contactos duplicados:** si la misma persona vuelve a escribir, se actualiza su ficha y la consulta se suma a su negocio abierto.
 - **Preparado para el futuro:** usa la API de HubSpot con versión por fecha (`2026-09`). HubSpot deja de dar soporte a las versiones v1 a v4 en septiembre de 2027.
@@ -60,6 +62,7 @@ Las preguntas del formulario, los criterios de prioridad, los textos y los aviso
 |---|---|
 | `workflows/es` · `workflows/en` | Workflows para importar en n8n, en español e inglés |
 | `scripts/` | Generador de los workflows y subida a n8n por API |
+| `pruebas/` | Pruebas de la lógica y del flujo completo dentro de n8n |
 | `docs/instalacion.md` | Cómo instalarlo paso a paso |
 | `video/` | Scripts que graban el formulario y editan el video de la demo |
 
