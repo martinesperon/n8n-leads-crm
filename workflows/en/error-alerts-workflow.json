@@ -31,9 +31,10 @@
     {
       "parameters": {
         "chatId": "PASTE_YOUR_CHAT_ID_HERE",
-        "text": "=🚨 A workflow failed\n\nWorkflow: {{ $json.workflow.name }}\nFailed step: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nOpen the execution: {{ $json.execution.url }}",
+        "text": "=🚨 A workflow failed\n\nWorkflow: {{ String($json.workflow?.name ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nFailed step: {{ String($json.execution?.lastNodeExecuted ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nError: {{ String($json.execution?.error?.message ?? $json.trigger?.error?.message ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\n\nOpen the execution: {{ String($json.execution?.url ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "80a5eef9-1217-426c-ac94-c62d60adcadf",

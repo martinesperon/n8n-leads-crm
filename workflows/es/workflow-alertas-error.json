@@ -31,9 +31,10 @@
     {
       "parameters": {
         "chatId": "PEGÁ_ACÁ_TU_CHAT_ID",
-        "text": "=🚨 Falló un workflow\n\nWorkflow: {{ $json.workflow.name }}\nPaso que falló: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nVer la ejecución: {{ $json.execution.url }}",
+        "text": "=🚨 Falló un workflow\n\nWorkflow: {{ String($json.workflow?.name ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nPaso que falló: {{ String($json.execution?.lastNodeExecuted ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nError: {{ String($json.execution?.error?.message ?? $json.trigger?.error?.message ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\n\nVer la ejecución: {{ String($json.execution?.url ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "4ccecbed-3b8f-4574-ab7a-9053826fb773",

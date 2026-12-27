@@ -415,6 +415,9 @@ function generar(lang, n) {
   };
 
   const a = n.alerta;
+  // HTML y no Markdown: con Markdown (lo que usa n8n si no se aclara), un guion bajo suelto, como en
+  // "invalid_grant", hace que Telegram rechace el mensaje y nadie se entere de la falla
+  const dato = (expresion) => `{{ String(${expresion} ?? '—').slice(0, 1000).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}`;
   const alertas = {
     name: n.nombres.alertas,
     nodes: [
@@ -423,8 +426,8 @@ function generar(lang, n) {
       {
         parameters: {
           chatId: MARCADOR_CHAT,
-          text: `=${a.titulo}\n\n${a.workflow}: {{ $json.workflow.name }}\n${a.paso}: {{ $json.execution.lastNodeExecuted }}\n${a.error}: {{ $json.execution.error.message }}\n\n${a.ver}: {{ $json.execution.url }}`,
-          additionalFields: { appendAttribution: false },
+          text: `=${a.titulo}\n\n${a.workflow}: ${dato('$json.workflow?.name')}\n${a.paso}: ${dato('$json.execution?.lastNodeExecuted')}\n${a.error}: ${dato('$json.execution?.error?.message ?? $json.trigger?.error?.message')}\n\n${a.ver}: ${dato('$json.execution?.url')}`,
+          additionalFields: { appendAttribution: false, parse_mode: 'HTML' },
         },
         id: id('alerta-telegram'), name: N.alertaTelegram, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [280, 0],
         retryOnFail: true, maxTries: 3, waitBetweenTries: 2000,
