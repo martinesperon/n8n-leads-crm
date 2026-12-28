@@ -26,16 +26,16 @@ const FONDO = '0x111827', ACENTO = '0xff6b5a', GRIS = '0x9ca3af';
 
 // ─────────── Guion ───────────
 // resaltar: recuadro sobre la toma, en píxeles de la imagen original
-// difuminar: mails de prueba. Se tapan en la versión para plataformas, porque
+// tapar: mails de prueba. Se tapan en la versión para plataformas, porque
 // Workana, Fiverr y Upwork podrían tomarlos como datos de contacto.
 const GUION = {
   es: {
     salida: 'demo-leads-es.mp4', salidaPlataformas: 'demo-leads-es-workana-fiverr.mp4',
     hook: ['¿Copiás a mano cada consulta de tu web?', 'Mirá cómo se carga sola.'],
     form: { titulo: 'El cliente completa el formulario de tu web', sub: 'Vos no tenés que hacer nada más' },
-    slack: { dur: 4.6, titulo: 'Tu equipo se entera al instante en Slack', sub: 'Con la prioridad calculada según presupuesto y plazo', resaltar: { x: 134, y: 90, w: 506, h: 54 }, difuminar: [{ x: 200, y: 222, w: 640, h: 44 }] },
+    slack: { dur: 4.6, titulo: 'Tu equipo se entera al instante en Slack', sub: 'Con la prioridad calculada según presupuesto y plazo', resaltar: { x: 134, y: 90, w: 506, h: 54 }, tapar: [{ x: 200, y: 222, w: 640, h: 44, c: '0x363c43' }] },
     hubspot: { dur: 2.8, durNota: 3.4, titulo: 'El contacto y el negocio ya están en HubSpot', sub: 'Con la consulta completa, y sin contactos duplicados', resaltar: { x: 420, y: 361, w: 790, h: 243 } },
-    mail: { dur: 4.2, titulo: 'Y el cliente recibe una respuesta en el momento', sub: 'Antes de que le escriba a la competencia', difuminar: [{ x: 278, y: 112, w: 296, h: 30 }, { x: 114, y: 146, w: 304, h: 30 }] },
+    mail: { dur: 4.2, titulo: 'Y el cliente recibe una respuesta en el momento', sub: 'Antes de que le escriba a la competencia', tapar: [{ x: 278, y: 112, w: 296, h: 30, c: '0xd6dae0' }, { x: 114, y: 146, w: 304, h: 30, c: '0xd6dae0' }] },
     lienzo: { dur: 6, titulo: 'Todo corre solo, sin copiar y pegar', sub: 'Automatización hecha con n8n' },
     rescate: { dur: 4.4, titulo: 'Y si el CRM falla, no se pierde nada', sub: 'Los datos llegan igual por Slack' },
     apps: ['Funciona con las apps que ya usás', 'HubSpot  ·  Slack  ·  Gmail  ·  WhatsApp  ·  Google Sheets', 'WordPress  ·  Pipedrive  ·  Notion  ·  y cientos más'],
@@ -46,9 +46,9 @@ const GUION = {
     salida: 'demo-leads-en.mp4', salidaPlataformas: 'demo-leads-en-upwork-fiverr.mp4',
     hook: ['Still copying website leads by hand?', 'Watch them file themselves.'],
     form: { titulo: 'A client fills in the form on your website', sub: "That's it. You don't have to do anything else" },
-    slack: { dur: 4.6, titulo: 'Your team knows right away on Slack', sub: 'With a priority based on budget and timeline', resaltar: { x: 134, y: 90, w: 470, h: 54 }, difuminar: [{ x: 200, y: 222, w: 600, h: 44 }] },
+    slack: { dur: 4.6, titulo: 'Your team knows right away on Slack', sub: 'With a priority based on budget and timeline', resaltar: { x: 134, y: 90, w: 470, h: 54 }, tapar: [{ x: 200, y: 222, w: 580, h: 44, c: '0x363c43' }] },
     hubspot: { dur: 2.8, durNota: 3.4, titulo: 'The contact and the deal are already in HubSpot', sub: 'With the full message, and no duplicate contacts', resaltar: { x: 420, y: 361, w: 790, h: 243 } },
-    mail: { dur: 4.2, titulo: 'And the client gets a reply on the spot', sub: 'Before they reach out to a competitor', difuminar: [{ x: 266, y: 112, w: 300, h: 30 }, { x: 114, y: 146, w: 304, h: 30 }] },
+    mail: { dur: 4.2, titulo: 'And the client gets a reply on the spot', sub: 'Before they reach out to a competitor', tapar: [{ x: 266, y: 112, w: 300, h: 30, c: '0xd6dae0' }, { x: 114, y: 146, w: 304, h: 30, c: '0xd6dae0' }] },
     lienzo: { dur: 6, titulo: 'It all runs on its own, no copy-paste', sub: 'Automation built with n8n' },
     rescate: { dur: 4.4, titulo: 'And if the CRM fails, nothing is lost', sub: 'The details still arrive on Slack' },
     apps: ['Works with the apps you already use', 'HubSpot  ·  Slack  ·  Gmail  ·  WhatsApp  ·  Google Sheets', 'WordPress  ·  Pipedrive  ·  Notion  ·  and hundreds more'],
@@ -97,11 +97,11 @@ function render(nombre, args, dur) {
   return salida;
 }
 
-// Tapa las zonas indicadas con un desenfoque
+// Tapa las zonas indicadas con una barra lisa: lo que queda bajo un desenfoque se puede adivinar
 function difuminado(zonas) {
   if (!zonas?.length) return '[0:v]null[limpio];';
   let s = `[0:v]format=yuv444p,split=${zonas.length + 1}[base]${zonas.map((_, i) => `[z${i}]`).join('')};`;
-  zonas.forEach((z, i) => { s += `[z${i}]crop=${z.w}:${z.h}:${z.x}:${z.y},gblur=sigma=14:steps=3[b${i}];`; });
+  zonas.forEach((z, i) => { s += `[z${i}]crop=${z.w}:${z.h}:${z.x}:${z.y},drawbox=x=0:y=0:w=iw:h=ih:t=fill:color=${z.c}[b${i}];`; });
   let actual = '[base]';
   zonas.forEach((z, i) => { s += `${actual}[b${i}]overlay=${z.x}:${z.y}[o${i}];`; actual = `[o${i}]`; });
   return `${s}${actual}null[limpio];`;
@@ -125,7 +125,7 @@ function captura(nombre, archivo, e, tapar, fundidos = {}) {
   const m = medir(crudo(archivo)), c = encajar(m.w, m.h), r = e.resaltar;
   const entra = fundidos.entra === false ? `${c.y}` : `${c.y}+60*pow(max(0\\,1-t/0.45)\\,3)`;
   const recuadro = r ? `,drawbox=x=${Math.round(c.x + r.x * c.s)}:y=${Math.round(c.y + r.y * c.s)}:w=${Math.round(r.w * c.s)}:h=${Math.round(r.h * c.s)}:color=${ACENTO}:t=5:enable='gte(t,1.3)'` : '';
-  const filtro = `${difuminado(tapar ? e.difuminar : null)}[limpio]scale=${c.w}:${c.h}:flags=lanczos,pad=iw+6:ih+6:3:3:color=0x4b5563[c];`
+  const filtro = `${difuminado(tapar ? e.tapar : null)}[limpio]scale=${c.w}:${c.h}:flags=lanczos,pad=iw+6:ih+6:3:3:color=0x4b5563[c];`
     + `[1:v][c]overlay=x=${c.x - 3}:y='${entra}-3':eval=frame${recuadro},${encabezado(e)},${fades(e.dur, fundidos)}[out]`;
   return render(nombre, ['-loop', '1', '-framerate', String(FPS), '-t', String(e.dur), '-i', crudo(archivo), ...fondo(e.dur), '-filter_complex', filtro, '-map', '[out]'], e.dur);
 }

@@ -7,8 +7,9 @@
 //
 // OJO: el envío es real. Crea un lead en HubSpot, avisa por Slack y manda el mail.
 // Deja la toma en video/crudo/<idioma>/formulario.mp4
-// Con "tapado" graba lo mismo con el mail borroso y SIN enviar (formulario-tapado.mp4),
+// Con "tapado" graba lo mismo con una barra lisa sobre el mail y SIN enviar (formulario-tapado.mp4),
 // para la versión del video que va a Workana, Fiverr y Upwork.
+// Ahí el mail es inventado: un desenfoque se puede adivinar. No necesita DEMO_EMAIL.
 // Con "sin-enviar" repite la toma normal sin crear otro lead.
 
 import { chromium } from 'playwright-core';
@@ -23,7 +24,7 @@ const enviar = !process.argv[3];
 const nombre = tapado ? 'formulario-tapado' : 'formulario';
 const aqui = dirname(fileURLToPath(import.meta.url));
 const N8N = (process.env.N8N_URL || 'http://localhost:5678').replace(/\/$/, '');
-const [usuario, dominio] = (process.env.DEMO_EMAIL || '').split('@');
+const [usuario, dominio] = (tapado ? 'demo-barra-lisa@ejemplo.com' : process.env.DEMO_EMAIL || '').split('@');
 if (!dominio) { console.error('Falta DEMO_EMAIL (el mail de bienvenida se manda de verdad).'); process.exit(1); }
 
 const LEAD = {
@@ -65,7 +66,7 @@ async function mostrar(campo) {
 
 await pagina.goto(`${N8N}/form/${LEAD.ruta}`, { waitUntil: 'networkidle' });
 await pagina.evaluate(() => document.querySelectorAll('input, textarea').forEach((e) => { e.spellcheck = false; }));
-if (tapado) await pagina.addStyleTag({ content: '[name="field-1"] { color: transparent !important; text-shadow: 0 0 9px #555 !important; caret-color: transparent; }' });
+if (tapado) await pagina.addStyleTag({ content: '[name="field-1"] { color: transparent !important; caret-color: transparent; background: linear-gradient(#d6dae0, #d6dae0) no-repeat 12px center / var(--barra, 0) 14px #fff !important; }' });
 await cuadro(0.8);
 for (const [i, clave] of ['nombre', 'email', 'telefono', 'empresa', 'servicio', 'presupuesto', 'plazo', 'mensaje'].entries()) {
   const campo = pagina.locator(`[name="field-${i}"]`);
@@ -77,7 +78,11 @@ for (const [i, clave] of ['nombre', 'email', 'telefono', 'empresa', 'servicio', 
     await cuadro(0.45);
   } else {
     await campo.click();
-    for (const letra of LEAD[clave]) { await pagina.keyboard.type(letra); await cuadro(); }
+    for (const [n, letra] of [...LEAD[clave]].entries()) {
+      await pagina.keyboard.type(letra);
+      if (tapado && clave === 'email') await campo.evaluate((e, ancho) => e.style.setProperty('--barra', `${Math.min(ancho, e.clientWidth - 24)}px`), (n + 1) * 7);
+      await cuadro();
+    }
     await cuadro(0.15);
   }
 }
